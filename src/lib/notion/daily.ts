@@ -14,10 +14,8 @@ const db = () => {
 };
 
 const SELECT_FIELDS = new Set([
-  "Japa Attention",
   "Morning Program",
   "Work Context",
-  "Śāstra Quality",
   "Śāstra Load",
 ]);
 

@@ -151,7 +151,14 @@ export default function TodayClient({ data }: { data: TodayData }) {
               value={morning.sleepHours}
               onChange={(v) => setMorning({ ...morning, sleepHours: v })}
             />
-            <SaveButton onClick={() => saveMoment("Morning", { ...morning, "Japa Rounds": morning.japaRounds, "Japa Attention": morning.japaAttention, "Morning Program": morning.morningProgram, "Sleep Hours": morning.sleepHours })} status={saveStatus} />
+            <SaveButton onClick={() =>
+              saveMoment("Morning", {
+                "Japa Rounds": morning.japaRounds,
+                "Japa Attention": morning.japaAttention ? Number.parseInt(morning.japaAttention) : undefined,
+                "Morning Program": morning.morningProgram,
+                "Sleep Hours": morning.sleepHours,
+              })
+            } status={saveStatus} />
           </div>
         )}
 
@@ -177,7 +184,14 @@ export default function TodayClient({ data }: { data: TodayData }) {
                 <RatingField label="Equanimity" value={work.equanimity} onChange={(v) => setWork({ ...work, equanimity: v })} />
               </>
             )}
-            <SaveButton onClick={() => saveMoment("Work", work)} status={saveStatus} />
+            <SaveButton onClick={() =>
+              saveMoment("Work", {
+                "Work Context": work.workContext,
+                "Duty Stewardship": work.dutyStewardship,
+                "Offering & Remembrance": work.offering,
+                "Equanimity": work.equanimity,
+              })
+            } status={saveStatus} />
           </div>
         )}
 
@@ -207,7 +221,12 @@ export default function TodayClient({ data }: { data: TodayData }) {
               value={reading.śāstraLoad}
               onChange={(v) => setReading({ ...reading, śāstraLoad: v })}
             />
-            <SaveButton onClick={() => saveMoment("Reading", { ...reading, "Śāstra Quality": reading.śāstraQuality, "Śāstra Load": reading.śāstraLoad })} status={saveStatus} />
+            <SaveButton onClick={() =>
+              saveMoment("Reading", {
+                "Śāstra Quality": reading.śāstraQuality,
+                "Śāstra Load": reading.śāstraLoad,
+              })
+            } status={saveStatus} />
           </div>
         )}
 
@@ -236,7 +255,15 @@ export default function TodayClient({ data }: { data: TodayData }) {
                 className="w-full mt-2 p-3 rounded-xl border border-stone-300 dark:border-stone-700 bg-stone-50 dark:bg-stone-950"
               />
             </details>
-            <SaveButton onClick={() => saveMoment("Evening", { ...evening, "Energy": evening.energy, "Overwhelm": evening.overwhelm, "Recovery": evening.recovery, "Main Friction": evening.mainFriction, "Notes": evening.notes })} status={saveStatus} />
+            <SaveButton onClick={() =>
+              saveMoment("Evening", {
+                "Energy": evening.energy,
+                "Overwhelm": evening.overwhelm,
+                "Recovery": evening.recovery,
+                "Main Friction": evening.mainFriction,
+                "Notes": evening.notes,
+              })
+            } status={saveStatus} />
           </div>
         )}
 
