@@ -1,6 +1,7 @@
 import "server-only";
 import { getNotionClient } from "./client";
 import { CycleInfo } from "../cycle";
+import { buildAppKeyFilter, getTitlePropertyName, getAppKeyPropertyName } from "./props";
 
 export function cycleAppKey(cycleNumber: number): string {
   return `bhakti-cycle|${cycleNumber}`;
@@ -12,34 +13,32 @@ export async function findOrCreateCycle(cycleInfo: CycleInfo): Promise<string> {
 
   const notion = getNotionClient();
   const appKey = cycleAppKey(cycleInfo.cycleNumber);
+  const titleProp = await getTitlePropertyName(db);
+  const appKeyProp = await getAppKeyPropertyName(db);
 
+  const filters = await buildAppKeyFilter(db, appKey);
   const existing = await notion.dataSources.query({
     data_source_id: db,
-    filter: {
-      or: [
-        { property: "Name", title: { equals: appKey } },
-        { property: "App Key", rich_text: { equals: appKey } },
-      ],
-    },
+    filter: filters.length > 1 ? { or: filters } : filters[0],
   });
 
   if (existing.results.length > 0) {
     return existing.results[0].id;
   }
 
+  const props: Record<string, unknown> = {
+    [titleProp]: { title: [{ text: { content: appKey } }] },
+    "Start Date": {
+      date: { start: cycleInfo.localDate },
+    },
+  };
+  if (appKeyProp && appKeyProp !== titleProp) {
+    props[appKeyProp] = { rich_text: [{ text: { content: appKey } }] };
+  }
+
   const page = await notion.pages.create({
     parent: { type: "data_source_id", data_source_id: db },
-    properties: {
-      Name: {
-        title: [{ text: { content: appKey } }],
-      },
-      "App Key": {
-        rich_text: [{ text: { content: appKey } }],
-      },
-      "Start Date": {
-        date: { start: cycleInfo.localDate },
-      },
-    } as any,
+    properties: props as any,
   });
 
   return page.id;

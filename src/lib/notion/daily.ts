@@ -5,6 +5,7 @@ import { mapDailyCheckin } from "./mappers";
 import { DailyCheckin, DailyCheckinInput, Moment } from "./types";
 import { findOrCreateCycle } from "./cycles";
 import { getCycleInfo } from "../cycle";
+import { buildAppKeyFilter, getTitlePropertyName, getAppKeyPropertyName } from "./props";
 
 const db = () => {
   const id = process.env.NOTION_DB_DAILY_CHECKINS;
@@ -57,15 +58,10 @@ export async function getMainFrictionOptions(): Promise<string[]> {
 export async function findDailyCheckin(localDate: string): Promise<DailyCheckin | null> {
   const notion = getNotionClient();
   const key = appKey(localDate);
+  const filters = await buildAppKeyFilter(db(), key);
   const result = await notion.dataSources.query({
     data_source_id: db(),
-    filter: {
-      or: [
-        { property: "Name", title: { equals: key } },
-        { property: "App Key", rich_text: { equals: key } },
-        { property: "App Key", title: { equals: key } },
-      ],
-    },
+    filter: filters.length > 1 ? { or: filters } : filters[0],
   });
 
   if (result.results.length === 0) return null;
@@ -78,6 +74,8 @@ export async function upsertDailyCheckin(input: DailyCheckinInput): Promise<Dail
   const key = appKey(input.date);
   const cycleInfo = getCycleInfo(input.date);
   const cycleId = await findOrCreateCycle(cycleInfo);
+  const titleProp = await getTitlePropertyName(db());
+  const appKeyProp = await getAppKeyPropertyName(db());
 
   const existing = await findDailyCheckin(input.date);
 
@@ -106,12 +104,14 @@ export async function upsertDailyCheckin(input: DailyCheckinInput): Promise<Dail
   }
 
   const baseProps: Record<string, unknown> = {
-    Name: { title: [{ text: { content: key } }] },
-    "App Key": { rich_text: [{ text: { content: key } }] },
+    [titleProp]: { title: [{ text: { content: key } }] },
     Date: { date: { start: input.date } },
     "Completed Moments": { multi_select: completedMulti },
     Cycle: { relation: [{ id: cycleId }] },
   };
+  if (appKeyProp && appKeyProp !== titleProp) {
+    baseProps[appKeyProp] = { rich_text: [{ text: { content: key } }] };
+  }
 
   const properties: Record<string, unknown> = { ...baseProps, ...notionProps };
 

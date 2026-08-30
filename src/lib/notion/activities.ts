@@ -3,6 +3,7 @@ import type { PageObjectResponse, PartialPageObjectResponse } from "@notionhq/cl
 import { getNotionClient } from "./client";
 import { mapActivity } from "./mappers";
 import { Activity, ActivityInput } from "./types";
+import { buildAppKeyFilter, getTitlePropertyName, getAppKeyPropertyName } from "./props";
 import { findDailyCheckin } from "./daily";
 import { findOrCreateCycle } from "./cycles";
 import { getCycleInfo } from "../cycle";
@@ -23,15 +24,10 @@ export async function findActivityByAppKey(
 ): Promise<Activity | null> {
   const notion = getNotionClient();
   const key = `bhakti-activity|${date}|${clientSaveToken}`;
+  const filters = await buildAppKeyFilter(db(), key);
   const result = await notion.dataSources.query({
     data_source_id: db(),
-    filter: {
-      or: [
-        { property: "Name", title: { equals: key } },
-        { property: "App Key", rich_text: { equals: key } },
-        { property: "App Key", title: { equals: key } },
-      ],
-    },
+    filter: filters.length > 1 ? { or: filters } : filters[0],
   });
 
   if (result.results.length === 0) return null;
@@ -44,6 +40,8 @@ export async function createOrUpdateActivity(input: ActivityInput): Promise<Acti
   const key = appKey(input);
   const cycleInfo = getCycleInfo(input.date);
   const cycleId = await findOrCreateCycle(cycleInfo);
+  const titleProp = await getTitlePropertyName(db());
+  const appKeyProp = await getAppKeyPropertyName(db());
 
   const existing = await findActivityByAppKey(input.date, input.clientSaveToken);
   if (existing) return existing;
@@ -51,8 +49,7 @@ export async function createOrUpdateActivity(input: ActivityInput): Promise<Acti
   const daily = await findDailyCheckin(input.date);
 
   const properties: Record<string, unknown> = {
-    Name: { title: [{ text: { content: key } }] },
-    "App Key": { rich_text: [{ text: { content: key } }] },
+    [titleProp]: { title: [{ text: { content: key } }] },
     Date: { date: { start: input.date } },
     Domain: { select: { name: input.domain } },
     "Activity Type": { select: { name: input.activityType } },
@@ -61,6 +58,9 @@ export async function createOrUpdateActivity(input: ActivityInput): Promise<Acti
     Planned: { checkbox: input.planned },
     Cycle: { relation: [{ id: cycleId }] },
   };
+  if (appKeyProp && appKeyProp !== titleProp) {
+    properties[appKeyProp] = { rich_text: [{ text: { content: key } }] };
+  }
 
   if (input.presence !== undefined) {
     properties["Presence"] = { number: input.presence };
