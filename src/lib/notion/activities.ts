@@ -23,8 +23,8 @@ export async function findActivityByAppKey(
 ): Promise<Activity | null> {
   const notion = getNotionClient();
   const key = `bhakti-activity|${date}|${clientSaveToken}`;
-  const result = await notion.databases.query({
-    database_id: db(),
+  const result = await notion.dataSources.query({
+    data_source_id: db(),
     filter: {
       or: [
         { property: "Name", title: { equals: key } },
@@ -76,7 +76,7 @@ export async function createOrUpdateActivity(input: ActivityInput): Promise<Acti
   }
 
   const page = await notion.pages.create({
-    parent: { database_id: db() },
+    parent: { type: "data_source_id", data_source_id: db() },
     properties: properties as any,
   });
 
@@ -85,8 +85,8 @@ export async function createOrUpdateActivity(input: ActivityInput): Promise<Acti
 
 export async function findActivitiesByDate(date: string): Promise<Activity[]> {
   const notion = getNotionClient();
-  const result = await notion.databases.query({
-    database_id: db(),
+  const result = await notion.dataSources.query({
+    data_source_id: db(),
     filter: {
       property: "Date",
       date: { equals: date },

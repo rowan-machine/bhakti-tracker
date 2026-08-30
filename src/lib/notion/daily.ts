@@ -41,12 +41,12 @@ function appKey(localDate: string): string {
 
 export async function getMainFrictionOptions(): Promise<string[]> {
   const notion = getNotionClient();
-  const dbId = db();
+  const dsId = db();
   try {
-    const database = await notion.databases.retrieve({ database_id: dbId });
-    const prop = database.properties["Main Friction"];
+    const ds = await notion.dataSources.retrieve({ data_source_id: dsId });
+    const prop = ds.properties?.["Main Friction"];
     if (prop?.type === "multi_select") {
-      return prop.multi_select.options.map((o) => o.name);
+      return prop.multi_select.options.map((o: { name: string }) => o.name);
     }
   } catch {
     // fall through to defaults
@@ -57,8 +57,8 @@ export async function getMainFrictionOptions(): Promise<string[]> {
 export async function findDailyCheckin(localDate: string): Promise<DailyCheckin | null> {
   const notion = getNotionClient();
   const key = appKey(localDate);
-  const result = await notion.databases.query({
-    database_id: db(),
+  const result = await notion.dataSources.query({
+    data_source_id: db(),
     filter: {
       or: [
         { property: "Name", title: { equals: key } },
@@ -122,7 +122,7 @@ export async function upsertDailyCheckin(input: DailyCheckinInput): Promise<Dail
     });
   } else {
     await notion.pages.create({
-      parent: { database_id: db() },
+      parent: { type: "data_source_id", data_source_id: db() },
       properties: properties as any,
     });
   }

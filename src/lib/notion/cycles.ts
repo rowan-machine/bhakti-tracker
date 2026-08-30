@@ -13,8 +13,8 @@ export async function findOrCreateCycle(cycleInfo: CycleInfo): Promise<string> {
   const notion = getNotionClient();
   const appKey = cycleAppKey(cycleInfo.cycleNumber);
 
-  const existing = await notion.databases.query({
-    database_id: db,
+  const existing = await notion.dataSources.query({
+    data_source_id: db,
     filter: {
       or: [
         { property: "Name", title: { equals: appKey } },
@@ -28,7 +28,7 @@ export async function findOrCreateCycle(cycleInfo: CycleInfo): Promise<string> {
   }
 
   const page = await notion.pages.create({
-    parent: { database_id: db },
+    parent: { type: "data_source_id", data_source_id: db },
     properties: {
       Name: {
         title: [{ text: { content: appKey } }],

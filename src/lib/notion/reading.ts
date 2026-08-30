@@ -30,8 +30,8 @@ function getText(page: { properties: Record<string, unknown> }, name: string): s
 
 export async function findReadingSessions(date: string): Promise<ReadingSession[]> {
   const notion = getNotionClient();
-  const result = await notion.databases.query({
-    database_id: db(),
+  const result = await notion.dataSources.query({
+    data_source_id: db(),
     filter: {
       property: "Date",
       date: { equals: date },
